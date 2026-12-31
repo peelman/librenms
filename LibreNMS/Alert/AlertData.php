@@ -76,6 +76,8 @@ class AlertData implements ArrayAccess, JsonSerializable
     public private(set) ?int $alerted = null;
     public private(set) ?int $alert_id = null;
     public private(set) ?int $rule_id = null;
+    /** The fault this alert is about, null when it covers all faults of the rule and device */
+    public private(set) ?int $fault_id = null;
     public private(set) ?int $id = null;
     public private(set) ?string $proc = null;
     /** @var array<int, array<string, mixed>> */

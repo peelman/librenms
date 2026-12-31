@@ -411,6 +411,7 @@ final class AlertOperationRunAlertsTest extends TestCase
             $this->issuedStates($objs),
             'Per-entity acknowledge must send an acknowledgement for the acked fault'
         );
+        $this->assertContains($acked->id, array_map(static fn ($obj) => $obj->fault_id, $objs));
         $this->assertSame(AlertState::ACKNOWLEDGED, (int) $acked->fresh()->alerted);
         $this->assertContains(AlertState::ACTIVE, $this->issuedStates($objs));
     }

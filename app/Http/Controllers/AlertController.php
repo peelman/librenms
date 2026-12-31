@@ -2,16 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Facades\LibrenmsConfig;
+use App\Actions\Alerts\AcknowledgeFaults;
 use App\Models\Alert;
 use App\Models\AlertFault;
-use App\Models\Eventlog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use LibreNMS\Alert\AlertRules;
 use LibreNMS\Alert\AlertUtil;
 use LibreNMS\Enum\AlertState;
-use LibreNMS\Enum\Severity;
 
 class AlertController extends Controller
 {
@@ -55,7 +52,7 @@ class AlertController extends Controller
         ]);
     }
 
-    public function ack(Request $request, AlertFault $fault): JsonResponse
+    public function ack(Request $request, AlertFault $fault, AcknowledgeFaults $acknowledgeFaults): JsonResponse
     {
         // the rule-level alert may be gone (stale rule), so authorize against the fault's device regardless
         $this->authorize('update', Alert::query()->firstOrNew(['rule_id' => $fault->rule_id, 'device_id' => $fault->device_id]));
@@ -84,12 +81,6 @@ class AlertController extends Controller
             ]);
         }
 
-        $untilClear = filter_var($request->input('ack_until_clear'), FILTER_VALIDATE_BOOLEAN);
-        $timestamp = date(LibrenmsConfig::get('dateformat.long'));
-        $username = $request->user()->username;
-        $ack_msg = $request->input('ack_msg');
-        $note_suffix = "$timestamp - $state_description ($username) " . $ack_msg;
-
         $fault->loadMissing('rule');
         $rule = $fault->rule;
         $openCount = $rule !== null
@@ -99,27 +90,16 @@ class AlertController extends Controller
             ? collect([$fault])
             : AlertFault::query()->where('rule_id', $fault->rule_id)->where('device_id', $fault->device_id)->where('open', 1)->get();
 
-        $saved = false;
-        foreach ($targets as $target) {
-            $target->state = $newState;
-            $target->open = 1;
-            $info = $target->info ?: [];
-            $info['until_clear'] = $untilClear;
-            $target->info = $info;
-            $target->note = trim($target->note . PHP_EOL . $note_suffix);
-            $saved = $target->save() || $saved;
-        }
+        $saved = $acknowledgeFaults->execute(
+            $fault,
+            $targets,
+            $newState === AlertState::ACKNOWLEDGED,
+            $request->user(),
+            $request->input('ack_msg'),
+            filter_var($request->input('ack_until_clear'), FILTER_VALIDATE_BOOLEAN),
+        );
 
         if ($saved) {
-            $fault->loadMissing('rule');
-            if ($fault->rule) {
-                new AlertRules($fault->device_id)->syncAlertState($fault->rule);
-            }
-
-            $rule_name = $fault->rule?->name;
-            $act = strtolower($state_description) . 'nowledged';
-            Eventlog::log("$username {$act} alert $rule_name note: $ack_msg", $fault->device_id, 'alert', Severity::Info, $fault->id);
-
             return response()->json([
                 'message' => "Fault {$state_description}nowledged.",
                 'status' => 'ok',

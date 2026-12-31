@@ -212,6 +212,7 @@ class RunAlerts
         $obj['builder'] = $alert['builder'];
         $obj['uid'] = $alert['id'];
         $obj['alert_id'] = $alert['alert_id'];
+        $obj['fault_id'] = $alert['fault_id'] ?? null;
         $obj['severity'] = $alert['severity'];
         $obj['rule'] = $alert['builder']; //Backwards compatibility for old rule
         $obj['name'] = $alert['name'];
