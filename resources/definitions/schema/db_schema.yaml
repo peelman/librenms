@@ -209,6 +209,27 @@ alert_transport_map:
     - { Field: target_type, Type: varchar(16), 'Null': false, Extra: '' }
   Indexes:
     PRIMARY: { Name: PRIMARY, Columns: [id], Unique: true, Type: BTREE }
+alert_transport_messages:
+  Columns:
+    - { Field: id, Type: 'int unsigned', 'Null': false, Extra: auto_increment }
+    - { Field: transport_id, Type: 'int unsigned', 'Null': false, Extra: '' }
+    - { Field: alert_id, Type: 'int unsigned', 'Null': false, Extra: '' }
+    - { Field: fault_id, Type: 'int unsigned', 'Null': true, Extra: '' }
+    - { Field: open_faults, Type: text, 'Null': false, Extra: '' }
+    - { Field: channel, Type: varchar(64), 'Null': false, Extra: '' }
+    - { Field: message_id, Type: varchar(64), 'Null': false, Extra: '' }
+    - { Field: state, Type: tinyint, 'Null': false, Extra: '' }
+    - { Field: content, Type: mediumtext, 'Null': false, Extra: '' }
+    - { Field: created_at, Type: timestamp, 'Null': true, Extra: '' }
+    - { Field: updated_at, Type: timestamp, 'Null': true, Extra: '' }
+  Indexes:
+    PRIMARY: { Name: PRIMARY, Columns: [id], Unique: true, Type: BTREE }
+    alert_transport_messages_alert_id_foreign: { Name: alert_transport_messages_alert_id_foreign, Columns: [alert_id], Unique: false, Type: BTREE }
+    alert_transport_messages_channel_message_id_index: { Name: alert_transport_messages_channel_message_id_index, Columns: [channel, message_id], Unique: false, Type: BTREE }
+    alert_transport_messages_transport_id_foreign: { Name: alert_transport_messages_transport_id_foreign, Columns: [transport_id], Unique: false, Type: BTREE }
+  Constraints:
+    alert_transport_messages_alert_id_foreign: { name: alert_transport_messages_alert_id_foreign, foreign_key: alert_id, table: alerts, key: id, extra: 'ON DELETE CASCADE' }
+    alert_transport_messages_transport_id_foreign: { name: alert_transport_messages_transport_id_foreign, foreign_key: transport_id, table: alert_transports, key: transport_id, extra: 'ON DELETE CASCADE' }
 applications:
   Columns:
     - { Field: app_id, Type: 'int unsigned', 'Null': false, Extra: auto_increment }

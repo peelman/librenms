@@ -143,6 +143,37 @@ final class AlertTransportControllerTest extends TestCase
         ], $transport->transport_config);
     }
 
+    public function testStoreSlackAppDropsWebhookUrl(): void
+    {
+        $this->actingAs($this->admin())
+            ->postJson(route('alert-transports.store'), $this->slackTransport([
+                'slack-type' => 'app',
+                'slack-url' => 'https://hooks.slack.com/old',
+                'slack-bot-token' => 'xoxb-bot',
+                'slack-app-token' => '',
+                'slack-channel' => 'alerts',
+            ]))
+            ->assertCreated();
+
+        $config = AlertTransport::where('transport_name', 'Slack Ops')->sole()->transport_config;
+        $this->assertSame(['app', null, 'xoxb-bot', null, 'alerts'], [
+            $config['slack-type'], $config['slack-url'], $config['slack-bot-token'], $config['slack-app-token'], $config['slack-channel'],
+        ]);
+    }
+
+    #[TestWith([['slack-type' => 'webhook', 'slack-url' => ''], 'slack-url'])]
+    #[TestWith([['slack-type' => 'app', 'slack-bot-token' => '', 'slack-channel' => 'alerts'], 'slack-bot-token'])]
+    #[TestWith([['slack-type' => 'app', 'slack-bot-token' => 'xoxb-bot', 'slack-channel' => ''], 'slack-channel'])]
+    #[TestWith([['slack-type' => 'app', 'slack-bot-token' => 'xapp-swapped', 'slack-channel' => 'alerts'], 'slack-bot-token'])]
+    #[TestWith([['slack-type' => 'app', 'slack-bot-token' => 'xoxb-bot', 'slack-app-token' => 'xoxb-swapped', 'slack-channel' => 'alerts'], 'slack-app-token'])]
+    public function testStoreSlackRejectsIncompleteConfig(array $config, string $field): void
+    {
+        $this->actingAs($this->admin())
+            ->postJson(route('alert-transports.store'), $this->slackTransport($config))
+            ->assertUnprocessable()
+            ->assertOnlyJsonValidationErrors($field);
+    }
+
     #[TestWith(['role', '', 'admin'])]
     #[TestWith(['role', 'old@example.com', 'admin'])]
     #[TestWith(['owners', '', ''])]
@@ -337,6 +368,15 @@ final class AlertTransportControllerTest extends TestCase
         $this->actingAs($user)->putJson(route('alert-transports.update', $transport), ['name' => 'x', 'type' => 'mail'])->assertForbidden();
         $this->actingAs($user)->deleteJson(route('alert-transports.destroy', $transport))->assertForbidden();
         $this->actingAs($user)->postJson(route('alert-transport-groups.store'), ['name' => 'x', 'members' => [$transport->transport_id]])->assertForbidden();
+    }
+
+    /**
+     * @param  array<string, string>  $config
+     * @return array<string, mixed>
+     */
+    private function slackTransport(array $config): array
+    {
+        return ['name' => 'Slack Ops', 'type' => 'slack', 'is_default' => false, 'config' => $config];
     }
 
     private function admin(): User
