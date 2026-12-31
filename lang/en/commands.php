@@ -586,6 +586,9 @@ return [
         'addresses' => 'Addresses',
         'finished' => 'Scanned :count address in :seconds seconds|Scanned :count addresses in :seconds seconds',
     ],
+    'slack:listen' => [
+        'description' => 'Listen for button clicks from the Slack app of the Slack alert transports, runs until stopped',
+    ],
     'smokeping:generate' => [
         'args-nonsense' => 'Use one of --probes and --targets',
         'config-insufficient' => 'To generate a smokeping configuration, you must set "smokeping.probes" in your configuration',

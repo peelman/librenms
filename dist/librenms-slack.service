@@ -1,0 +1,17 @@
+[Unit]
+Description=LibreNMS Slack Listener
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/librenms/
+ExecStart=/usr/bin/env php artisan slack:listen --no-ansi --no-interaction
+User=librenms
+Group=librenms
+# exits after an update to load the new code, it is started again here
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
